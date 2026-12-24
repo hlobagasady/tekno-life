@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Flame, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { useLifeData } from '../context/LifeDataContext';
 import { calculateHabitStreak, getLastNDays, getShortDayLabel, toDateKey } from '../lib/date';
@@ -222,9 +223,10 @@ export function HabitTrackerView() {
       </section>
 
       {/* Add Habit Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 shadow-2xl border border-slate-100 dark:border-slate-800 animate-pop-in">
+      {showModal &&
+        createPortal(
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-5 shadow-2xl border border-slate-100 dark:border-slate-800 animate-pop-in">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Buat Habit Baru</h3>
               <button
@@ -308,8 +310,9 @@ export function HabitTrackerView() {
               </button>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
