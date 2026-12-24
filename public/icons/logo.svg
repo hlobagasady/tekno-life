@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#633DD1"/>
+      <stop offset="58%" stop-color="#7C5CFA"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="150" y1="90" x2="370" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFE6FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
+  <circle cx="385" cy="128" r="72" fill="#FFFFFF" fill-opacity="0.16"/>
+  <circle cx="122" cy="396" r="88" fill="#38BDF8" fill-opacity="0.22"/>
+  <path d="M276 92C276 92 346 154 346 236C346 254 342 271 335 286C349 272 362 250 364 224C392 254 404 294 398 334C389 390 338 424 268 424C186 424 128 370 128 294C128 228 168 182 204 152C200 184 214 206 230 218C226 168 246 122 276 92Z" fill="url(#spark)"/>
+  <path d="M256 246C278 270 294 298 290 330C287 354 270 370 248 370C224 370 208 352 208 328C208 302 224 276 256 246Z" fill="#22A7E8"/>
+</svg>
