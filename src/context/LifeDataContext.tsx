@@ -136,7 +136,15 @@ export function LifeDataProvider({ children }: { children: React.ReactNode }) {
           currentLocal.reviews.length > 0;
 
         if (hasLocal) {
-          await upsertAllCloudData(user.id, currentLocal);
+          // Re-key semua ID dengan UUID baru agar tidak bentrok dengan akun lain di browser yang sama
+          const rekeyed: TeknoLifeState = {
+            todos: currentLocal.todos.map((t) => ({ ...t, id: crypto.randomUUID() })),
+            habits: currentLocal.habits.map((h) => ({ ...h, id: crypto.randomUUID() })),
+            goals: currentLocal.goals.map((g) => ({ ...g, id: crypto.randomUUID() })),
+            reviews: currentLocal.reviews.map((r) => ({ ...r, id: crypto.randomUUID() })),
+          };
+          setState(rekeyed);
+          await upsertAllCloudData(user.id, rekeyed);
         }
       } else {
         setState(cloud);
