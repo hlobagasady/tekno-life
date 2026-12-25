@@ -31,18 +31,18 @@ Aplikasi langsung bisa dipakai menggunakan **Mode Lokal / Tamu** tanpa perlu kon
 1. Buat project baru di [Supabase](https://supabase.com).
 2. Buka **SQL Editor**, lalu salin dan jalankan seluruh isi file [`supabase/schema.sql`](./supabase/schema.sql).
    - Script ini sudah mengaktifkan `uuid-ossp`, Row Level Security (RLS), policy per pengguna, serta izin `GRANT` untuk role `authenticated`.
-3. Jalankan juga seluruh isi file [`supabase/license_migration.sql`](./supabase/license_migration.sql) di **SQL Editor** untuk membuat tabel & RPC sistem lisensi (`LIFE-YR-...` dan `LIFE-LT-...`).
+3. Jalankan juga seluruh isi file [`supabase/license_migration.sql`](./supabase/license_migration.sql) di **SQL Editor** untuk membuat tabel & RPC sistem lisensi (`LIFE-6M-...` dan `LIFE-YR-...`).
 4. Daftarkan email admin kamu di tabel `public.app_admins` (lihat baris komentar di bagian paling bawah `supabase/license_migration.sql`), misalnya:
    ```sql
    INSERT INTO public.app_admins (email) VALUES ('emailkamu@domain.com') ON CONFLICT (email) DO NOTHING;
    ```
-   Setelah login menggunakan email tersebut, aplikasi otomatis menampilkan **Admin Lisensi TeknoLife** untuk generate kode secara massal dan reset perangkat Lifetime.
+   Setelah login menggunakan email tersebut, aplikasi otomatis menampilkan **Admin Lisensi TeknoLife** untuk generate kode secara massal dan memantau pembeli Cloud.
 5. Salin `.env.example` menjadi `.env.local`, lalu isi nilai dari **Project Settings → API** (serta opsional link checkout & WhatsApp untuk tombol beli di modal lisensi):
    ```env
    VITE_SUPABASE_URL=https://your-project-id.supabase.co
    VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   VITE_SIX_MONTHS_CHECKOUT_URL=
    VITE_YEARLY_CHECKOUT_URL=
-   VITE_LIFETIME_CHECKOUT_URL=
    VITE_PURCHASE_WHATSAPP=6281234567890
    ```
 6. *(Tips Testing)*: Jika belum mengatur custom SMTP, buka **Authentication → Providers → Email** di dashboard Supabase dan matikan sementara opsi **Confirm email** agar akun baru bisa langsung login saat pengujian.
@@ -52,8 +52,8 @@ Aplikasi langsung bisa dipakai menggunakan **Mode Lokal / Tamu** tanpa perlu kon
 ## Skema Paket & Lisensi
 
 - **Trial 7 Hari (Gratis)**: Otomatis aktif di mode lokal (maks. 5 Tugas, 3 Habit, 2 Target Hidup; Export/Backup JSON terkunci). Setelah 7 hari masuk **Mode Baca-Saja**.
+- **Lisensi 6 Bulan Cloud (`LIFE-6M-XXXXXXXX`)**: Membutuhkan login akun email. Unlimited fitur + Cloud Sync lintas perangkat + Export/Backup JSON + pengingat perpanjangan H-14.
 - **Lisensi 1 Tahun Cloud (`LIFE-YR-XXXXXXXX`)**: Membutuhkan login akun email. Unlimited fitur + Cloud Sync lintas perangkat + Export/Backup JSON + pengingat perpanjangan H-14.
-- **Lisensi Lifetime Lokal (`LIFE-LT-XXXXXXXX`)**: Aktif permanen di perangkat (offline-first, tanpa akun), unlimited fitur, Export/Backup/Restore JSON terbuka, dan mendukung reset perangkat oleh admin jika ganti HP.
 
 ---
 

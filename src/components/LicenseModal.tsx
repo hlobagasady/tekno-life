@@ -8,7 +8,6 @@ import {
   KeyRound,
   MessageCircle,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -16,9 +15,9 @@ import { useAuth } from '../context/AuthContext';
 import { useLicense } from '../context/LicenseContext';
 import {
   APP_CODE_PREFIX,
-  LIFETIME_DISCOUNT_LABEL,
-  LIFETIME_NORMAL_PRICE,
-  LIFETIME_PROMO_PRICE,
+  SIX_MONTHS_DISCOUNT_LABEL,
+  SIX_MONTHS_NORMAL_PRICE,
+  SIX_MONTHS_PROMO_PRICE,
   TRIAL_MAX_GOALS,
   TRIAL_MAX_HABITS,
   TRIAL_MAX_TODOS,
@@ -50,9 +49,9 @@ export function LicenseModal() {
 
   if (!modalOpen) return null;
 
-  const { yearlyCheckoutUrl, lifetimeCheckoutUrl } = getPurchaseLinks();
+  const { sixMonthsCheckoutUrl, yearlyCheckoutUrl } = getPurchaseLinks();
+  const sixMonthsWaUrl = buildLicenseWaUrl('6_months', user?.email);
   const yearlyWaUrl = buildLicenseWaUrl('yearly', user?.email);
-  const lifetimeWaUrl = buildLicenseWaUrl('lifetime', user?.email);
 
   const handleRedeem = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,17 +69,20 @@ export function LicenseModal() {
     setFeedback({
       type: 'ok',
       text:
-        res.plan === 'lifetime'
-          ? 'Lisensi Lifetime (Lokal) aktif! Semua fitur & export terbuka selamanya di perangkat ini.'
+        res.plan === '6_months'
+          ? 'Lisensi 6 Bulan (Cloud) aktif! Cloud sync & semua fitur tanpa batas sudah terbuka.'
           : 'Lisensi 1 Tahun (Cloud) aktif! Cloud sync & semua fitur tanpa batas sudah terbuka.',
     });
   };
 
   const planBadge =
-    plan === 'lifetime'
+    plan === '6_months'
       ? {
-          label: 'Lisensi Lifetime (Lokal)',
-          cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+          label: status === 'expired' ? '6 Bulan (Berakhir)' : 'Lisensi 6 Bulan (Cloud)',
+          cls:
+            status === 'expired'
+              ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+              : 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
         }
       : plan === 'yearly'
       ? {
@@ -147,14 +149,9 @@ export function LicenseModal() {
                   Kode: <span className="font-mono font-bold">{licenseCode}</span>
                 </p>
               )}
-              {plan === 'yearly' && expiresAt && (
+              {expiresAt && (
                 <p className="text-slate-600 dark:text-slate-300">
                   Berlaku hingga: <strong>{formatLicenseDate(expiresAt)}</strong> ({daysRemaining} hari lagi)
-                </p>
-              )}
-              {plan === 'lifetime' && (
-                <p className="text-slate-600 dark:text-slate-300">
-                  Aktif permanen di perangkat ini (offline-first, export/backup terbuka).
                 </p>
               )}
             </div>
@@ -179,6 +176,11 @@ export function LicenseModal() {
             <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-100">
               Sudah Punya Kode Lisensi?
             </label>
+            {!user && (
+              <p className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
+                Masuk / daftar akun email terlebih dahulu untuk mengaktifkan kode lisensi Cloud.
+              </p>
+            )}
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -186,7 +188,7 @@ export function LicenseModal() {
                   type="text"
                   value={codeInput}
                   onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-                  placeholder={`${APP_CODE_PREFIX}-YR-... atau ${APP_CODE_PREFIX}-LT-...`}
+                  placeholder={`${APP_CODE_PREFIX}-6M-... atau ${APP_CODE_PREFIX}-YR-...`}
                   className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                 />
               </div>
@@ -218,15 +220,72 @@ export function LicenseModal() {
               Pilih Paket Upgrade
             </p>
 
-            {/* 1-Year Cloud */}
-            <div className="rounded-2xl border border-violet-200 dark:border-violet-800/60 p-4 bg-white dark:bg-slate-900 shadow-xs">
+            {/* 6-Months Cloud */}
+            <div className="rounded-2xl border border-sky-200 dark:border-sky-800/60 p-4 bg-sky-50/40 dark:bg-sky-950/20 shadow-xs">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
                     <Cloud className="w-3 h-3" /> Cloud Sync
                   </span>
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mt-1.5">
-                    Lisensi 1 Tahun (Cloud)
+                    Lisensi 6 Bulan (Cloud)
+                  </h3>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                  {SIX_MONTHS_DISCOUNT_LABEL}
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-lg font-extrabold text-sky-600 dark:text-sky-400">
+                  {SIX_MONTHS_PROMO_PRICE}
+                </span>
+                <span className="text-xs text-slate-400 line-through">{SIX_MONTHS_NORMAL_PRICE}</span>
+                <span className="text-[11px] text-slate-500">/ 6 bulan</span>
+              </div>
+
+              <ul className="mt-2.5 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                <li>• Unlimited Tugas, Habit, Target & Evaluasi</li>
+                <li>• Sinkronisasi Cloud lintas HP, Tablet & Laptop</li>
+                <li>• Export & Backup/Restore JSON terbuka</li>
+              </ul>
+
+              <div className="mt-3 flex gap-2">
+                {sixMonthsCheckoutUrl ? (
+                  <a
+                    href={sixMonthsCheckoutUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 py-2.5 px-3 rounded-xl sky-action-gradient text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    Beli 6 Bulan <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                ) : sixMonthsWaUrl ? (
+                  <a
+                    href={sixMonthsWaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 py-2.5 px-3 rounded-xl sky-action-gradient text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> Pesan via WhatsApp
+                  </a>
+                ) : (
+                  <span className="text-[11px] text-slate-400 italic">
+                    Hubungi admin untuk mendapatkan kode {APP_CODE_PREFIX}-6M-XXXXXXXX
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* 1-Year Cloud */}
+            <div className="rounded-2xl border-2 border-violet-400/80 dark:border-violet-500/60 p-4 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                    <Cloud className="w-3 h-3" /> Paling Hemat
+                  </span>
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mt-1.5 flex items-center gap-1">
+                    Lisensi 1 Tahun (Cloud) <Sparkles className="w-3.5 h-3.5 text-violet-500" />
                   </h3>
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
@@ -244,8 +303,8 @@ export function LicenseModal() {
 
               <ul className="mt-2.5 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
                 <li>• Unlimited Tugas, Habit, Target & Evaluasi</li>
-                <li>• Sinkronisasi Cloud lintas HP & Laptop</li>
-                <li>• Export & Backup/Restore JSON terbuka</li>
+                <li>• Sinkronisasi Cloud lintas HP, Tablet & Laptop</li>
+                <li>• Export & Backup/Restore JSON + Pengingat H-14</li>
               </ul>
 
               <div className="mt-3 flex gap-2">
@@ -270,63 +329,6 @@ export function LicenseModal() {
                 ) : (
                   <span className="text-[11px] text-slate-400 italic">
                     Hubungi admin untuk mendapatkan kode {APP_CODE_PREFIX}-YR-XXXXXXXX
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Lifetime Local */}
-            <div className="rounded-2xl border-2 border-sky-400/80 dark:border-sky-500/60 p-4 bg-sky-50/40 dark:bg-sky-950/20 shadow-sm relative">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
-                    <Smartphone className="w-3 h-3" /> Sekali Bayar
-                  </span>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mt-1.5 flex items-center gap-1">
-                    Lisensi Lifetime (Lokal) <Sparkles className="w-3.5 h-3.5 text-sky-500" />
-                  </h3>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
-                  {LIFETIME_DISCOUNT_LABEL}
-                </span>
-              </div>
-
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-lg font-extrabold text-sky-600 dark:text-sky-400">
-                  {LIFETIME_PROMO_PRICE}
-                </span>
-                <span className="text-xs text-slate-400 line-through">{LIFETIME_NORMAL_PRICE}</span>
-                <span className="text-[11px] text-slate-500">sekali bayar</span>
-              </div>
-
-              <ul className="mt-2.5 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                <li>• Aktif selamanya tanpa biaya langganan tahunan</li>
-                <li>• Bisa dipakai tanpa akun (offline-first di perangkat)</li>
-                <li>• Unlimited fitur + Export/Backup JSON terbuka</li>
-              </ul>
-
-              <div className="mt-3 flex gap-2">
-                {lifetimeCheckoutUrl ? (
-                  <a
-                    href={lifetimeCheckoutUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 py-2.5 px-3 rounded-xl sky-action-gradient text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                  >
-                    Beli Lifetime <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                ) : lifetimeWaUrl ? (
-                  <a
-                    href={lifetimeWaUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 py-2.5 px-3 rounded-xl sky-action-gradient text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" /> Pesan via WhatsApp
-                  </a>
-                ) : (
-                  <span className="text-[11px] text-slate-400 italic">
-                    Hubungi admin untuk mendapatkan kode {APP_CODE_PREFIX}-LT-XXXXXXXX
                   </span>
                 )}
               </div>

@@ -1,20 +1,15 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  ChevronDown,
   Flame,
-  KeyRound,
   Lock,
   Mail,
-  ShieldCheck,
   Sparkles,
   User,
   WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useLicense } from '../context/LicenseContext';
 import {
-  APP_CODE_PREFIX,
   TRIAL_DAYS,
   TRIAL_MAX_GOALS,
   TRIAL_MAX_HABITS,
@@ -24,7 +19,6 @@ import { HeroBackdropVines } from './AnimatedHeroArt';
 
 export function AuthPage() {
   const { signInWithEmail, signUpWithEmail, continueAsGuest, isSupabaseReady } = useAuth();
-  const { isLifetimeLocal, licenseCode, redeemLicenseCode } = useLicense();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
@@ -33,12 +27,6 @@ export function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-
-  // Collapsible Lifetime Local Activation
-  const [showLifetimeBox, setShowLifetimeBox] = useState(false);
-  const [lifetimeInput, setLifetimeInput] = useState('');
-  const [lifetimeLoading, setLifetimeLoading] = useState(false);
-  const [lifetimeError, setLifetimeError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,27 +49,6 @@ export function AuthPage() {
     }
 
     setSubmitting(false);
-  };
-
-  const handleActivateLifetime = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLifetimeError(null);
-    const code = lifetimeInput.trim().toUpperCase();
-    if (!code.startsWith(`${APP_CODE_PREFIX}-LT-`)) {
-      setLifetimeError(`Gunakan kode Lifetime berformat ${APP_CODE_PREFIX}-LT-XXXXXXXX.`);
-      return;
-    }
-
-    setLifetimeLoading(true);
-    const res = await redeemLicenseCode(code);
-    setLifetimeLoading(false);
-
-    if (!res.ok) {
-      setLifetimeError(res.error || 'Kode Lifetime tidak valid.');
-      return;
-    }
-
-    continueAsGuest();
   };
 
   return (
@@ -124,84 +91,26 @@ export function AuthPage() {
             </div>
           )}
 
-          {/* 1. Primary CTA: Coba Gratis 7 Hari or Masuk Lisensi Lifetime Aktif */}
+          {/* 1. Primary CTA: Coba Gratis 7 Hari */}
           <button
             type="button"
             onClick={continueAsGuest}
             className="w-full py-3.5 px-4 rounded-2xl sky-action-gradient text-white font-bold text-sm shadow-lg shadow-sky-500/25 hover:brightness-105 active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
           >
-            {isLifetimeLocal ? (
-              <>
-                <ShieldCheck className="w-4 h-4" />
-                Masuk (Lisensi Lifetime Aktif)
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                Coba Gratis {TRIAL_DAYS} Hari (Mode Lokal)
-              </>
-            )}
+            <Sparkles className="w-4 h-4" />
+            Coba Gratis {TRIAL_DAYS} Hari (Mode Lokal)
             <ArrowRight className="w-4 h-4" />
           </button>
 
           <p className="mt-2 text-center text-[11px] text-slate-500 dark:text-slate-400">
-            {isLifetimeLocal
-              ? `Kode aktif: ${licenseCode} • Semua fitur terbuka permanen di perangkat ini.`
-              : `Trial gratis ${TRIAL_DAYS} hari: maks. ${TRIAL_MAX_TODOS} tugas, ${TRIAL_MAX_HABITS} habit, ${TRIAL_MAX_GOALS} target (Export terkunci).`}
+            Trial gratis {TRIAL_DAYS} hari: maks. {TRIAL_MAX_TODOS} tugas, {TRIAL_MAX_HABITS} habit, {TRIAL_MAX_GOALS} target (Export terkunci).
           </p>
 
-          {/* 2. Collapsible Lifetime Activation Box */}
-          {!isLifetimeLocal && (
-            <div className="mt-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowLifetimeBox((v) => !v)}
-                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
-                  Punya Kode Lifetime? Aktifkan Tanpa Akun
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-slate-400 transition-transform ${
-                    showLifetimeBox ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {showLifetimeBox && (
-                <form onSubmit={handleActivateLifetime} className="px-3.5 pb-3.5 space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={lifetimeInput}
-                      onChange={(e) => setLifetimeInput(e.target.value.toUpperCase())}
-                      placeholder={`${APP_CODE_PREFIX}-LT-XXXXXXXX`}
-                      className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-violet-500/40"
-                    />
-                    <button
-                      type="submit"
-                      disabled={lifetimeLoading || !lifetimeInput.trim()}
-                      className="px-3.5 py-2 rounded-xl sunrise-gradient text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
-                    >
-                      {lifetimeLoading ? 'Cek...' : 'Aktifkan'}
-                    </button>
-                  </div>
-                  {lifetimeError && (
-                    <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                      {lifetimeError}
-                    </p>
-                  )}
-                </form>
-              )}
-            </div>
-          )}
-
-          {/* 3. Divider: Lisensi 1 Tahun (Cloud) */}
+          {/* 2. Divider: Lisensi 6 Bulan & 1 Tahun (Cloud) */}
           <div className="relative my-5 flex items-center">
             <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
             <span className="mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Lisensi 1 Tahun (Cloud)
+              Lisensi 6 Bulan & 1 Tahun (Cloud)
             </span>
             <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
           </div>

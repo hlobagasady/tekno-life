@@ -114,10 +114,10 @@ function TeknoLifeShell() {
     'Mode Lokal';
 
   const planLabel =
-    plan === 'lifetime'
-      ? 'Lifetime'
-      : plan === 'yearly'
+    plan === 'yearly'
       ? '1 Tahun'
+      : plan === '6_months'
+      ? '6 Bulan'
       : isReadOnly
       ? 'Trial Habis'
       : `Trial ${daysRemaining ?? 0}h`;
@@ -362,7 +362,7 @@ function TeknoLifeShell() {
               {isReadOnly
                 ? 'Mode Baca-Saja: masa aktif berakhir. Data tetap aman.'
                 : isExpiringSoon
-                ? `Lisensi 1 Tahun berakhir dalam ${daysRemaining ?? 0} hari.`
+                ? `Lisensi ${plan === '6_months' ? '6 Bulan' : '1 Tahun'} berakhir dalam ${daysRemaining ?? 0} hari.`
                 : `Trial Gratis: sisa ${daysRemaining ?? 0} hari (Export terkunci).`}
             </span>
             <button

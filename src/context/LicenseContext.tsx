@@ -3,28 +3,23 @@ import { useAuth } from './AuthContext';
 import { supabase } from '../lib/supabase';
 import {
   APP_CODE_PREFIX,
+  LICENSE_WARN_DAYS,
   TRIAL_DAYS,
   TRIAL_MAX_GOALS,
   TRIAL_MAX_HABITS,
   TRIAL_MAX_TODOS,
-  YEARLY_WARN_DAYS,
   addDaysIso,
-  clearLocalLifetimeLicense,
   daysBetweenNow,
-  getOrCreateDeviceId,
   getOrInitTrialStartedAt,
-  loadLocalLifetimeLicense,
-  saveLocalLifetimeLicense,
   type LicensePlan,
   type LicenseStatus,
-  type LocalLifetimeLicense,
   type UserCloudLicenseRow,
 } from '../lib/license';
 
 interface RedeemResult {
   ok: boolean;
   error?: string;
-  plan?: 'yearly' | 'lifetime';
+  plan?: '6_months' | 'yearly';
 }
 
 interface LicenseContextValue {
@@ -33,12 +28,10 @@ interface LicenseContextValue {
   daysRemaining: number | null;
   expiresAt: string | null;
   licenseCode: string | null;
-  isLifetimeLocal: boolean;
   isReadOnly: boolean;
   isExpiringSoon: boolean;
   isAdmin: boolean;
   canExport: boolean;
-  deviceId: string;
   loadingLicense: boolean;
   modalOpen: boolean;
   modalReason: string | null;
@@ -56,11 +49,7 @@ const LicenseContext = createContext<LicenseContextValue | undefined>(undefined)
 
 export function LicenseProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const deviceId = useMemo(() => getOrCreateDeviceId(), []);
   const [cloudLicense, setCloudLicense] = useState<UserCloudLicenseRow | null>(null);
-  const [localLifetime, setLocalLifetime] = useState<LocalLifetimeLicense | null>(() =>
-    loadLocalLifetimeLicense()
-  );
   const [isAdmin, setIsAdmin] = useState(false);
   const [loadingLicense, setLoadingLicense] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -72,10 +61,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
   );
 
   const refreshLicense = useCallback(async () => {
-    const localStored = loadLocalLifetimeLicense();
-    setLocalLifetime(localStored);
-
-    if (!supabase) {
+    if (!supabase || !user) {
       setCloudLicense(null);
       setIsAdmin(false);
       return;
@@ -83,59 +69,34 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
 
     setLoadingLicense(true);
     try {
-      // 1. Jika ada user login, cek user_licenses & status admin
-      if (user) {
-        const [{ data: licRow }, { data: adminFlag }] = await Promise.all([
-          supabase
-            .from('user_licenses')
-            .select('*')
-            .eq('user_id', user.id)
-            .maybeSingle(),
-          supabase.rpc('is_app_admin'),
-        ]);
+      const [{ data: licRow }, { data: adminFlag }] = await Promise.all([
+        supabase
+          .from('user_licenses')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        supabase.rpc('is_app_admin'),
+      ]);
 
-        setCloudLicense((licRow as UserCloudLicenseRow | null) ?? null);
-        setIsAdmin(Boolean(adminFlag));
-      } else {
-        setCloudLicense(null);
-        setIsAdmin(false);
-      }
-
-      // 2. Verifikasi ringan jika ada lisensi Lifetime Lokal di perangkat ini
-      if (localStored) {
-        const { data: verifyData, error: verifyErr } = await supabase.rpc(
-          'verify_lifetime_device',
-          {
-            p_code: localStored.code,
-            p_device_id: deviceId,
-          }
-        );
-
-        if (!verifyErr && verifyData && typeof verifyData === 'object') {
-          const result = verifyData as { valid?: boolean; reason?: string };
-          if (result.valid === false && result.reason === 'device_reset') {
-            clearLocalLifetimeLicense();
-            setLocalLifetime(null);
-          }
-        }
-      }
+      setCloudLicense((licRow as UserCloudLicenseRow | null) ?? null);
+      setIsAdmin(Boolean(adminFlag));
     } catch {
       // Tetap graceful saat offline
     } finally {
       setLoadingLicense(false);
     }
-  }, [user, deviceId]);
+  }, [user]);
 
   useEffect(() => {
     void refreshLicense();
   }, [refreshLicense]);
 
-  // Prioritas: Yearly Cloud -> Lifetime Lokal -> Trial 7 Hari
+  // Prioritas: Cloud License (6 Bulan / 1 Tahun) -> Trial 7 Hari
   const derived = useMemo(() => {
     if (cloudLicense && cloudLicense.expires_at) {
       const remaining = daysBetweenNow(cloudLicense.expires_at);
       const expired = remaining <= 0;
-      const expiringSoon = !expired && remaining <= YEARLY_WARN_DAYS;
+      const expiringSoon = !expired && remaining <= LICENSE_WARN_DAYS;
       const status: LicenseStatus = expired
         ? 'expired'
         : expiringSoon
@@ -143,29 +104,14 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
         : 'active';
 
       return {
-        plan: 'yearly' as LicensePlan,
+        plan: (cloudLicense.plan === '6_months' ? '6_months' : 'yearly') as LicensePlan,
         status,
         daysRemaining: Math.max(0, remaining),
         expiresAt: cloudLicense.expires_at,
         licenseCode: cloudLicense.license_code,
-        isLifetimeLocal: false,
         isReadOnly: expired,
         isExpiringSoon: expiringSoon,
         canExport: !expired,
-      };
-    }
-
-    if (localLifetime) {
-      return {
-        plan: 'lifetime' as LicensePlan,
-        status: 'active' as LicenseStatus,
-        daysRemaining: null,
-        expiresAt: null,
-        licenseCode: localLifetime.code,
-        isLifetimeLocal: true,
-        isReadOnly: false,
-        isExpiringSoon: false,
-        canExport: true,
       };
     }
 
@@ -179,12 +125,11 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       daysRemaining: Math.max(0, remaining),
       expiresAt: trialEndsAt,
       licenseCode: null,
-      isLifetimeLocal: false,
       isReadOnly: expired,
       isExpiringSoon: false,
       canExport: false,
     };
-  }, [cloudLicense, localLifetime, trialStartedAt]);
+  }, [cloudLicense, trialStartedAt]);
 
   const openLicenseModal = useCallback((reason?: string) => {
     setModalReason(reason ?? null);
@@ -200,8 +145,8 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
     (actionLabel?: string) => {
       if (!derived.isReadOnly) return true;
       const msg =
-        derived.plan === 'yearly'
-          ? `Lisensi 1 Tahun kamu sudah berakhir. Perpanjang untuk ${actionLabel || 'menyimpan perubahan'}.`
+        derived.plan !== 'trial'
+          ? `Masa aktif lisensi ${derived.plan === '6_months' ? '6 Bulan' : '1 Tahun'} kamu sudah berakhir. Perpanjang untuk ${actionLabel || 'menyimpan perubahan'}.`
           : `Masa Trial 7 Hari telah berakhir (Mode Baca-Saja). Aktifkan lisensi untuk ${actionLabel || 'melanjutkan'}.`;
       openLicenseModal(msg);
       return false;
@@ -214,7 +159,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       if (!requireWritable('menambah tugas')) return false;
       if (derived.plan === 'trial' && currentCount >= TRIAL_MAX_TODOS) {
         openLicenseModal(
-          `Batas Trial tercapai (maks. ${TRIAL_MAX_TODOS} tugas). Upgrade ke 1 Tahun atau Lifetime untuk tugas tanpa batas.`
+          `Batas Trial tercapai (maks. ${TRIAL_MAX_TODOS} tugas). Upgrade ke paket 6 Bulan atau 1 Tahun untuk tugas tanpa batas.`
         );
         return false;
       }
@@ -228,7 +173,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       if (!requireWritable('menambah habit')) return false;
       if (derived.plan === 'trial' && currentCount >= TRIAL_MAX_HABITS) {
         openLicenseModal(
-          `Batas Trial tercapai (maks. ${TRIAL_MAX_HABITS} habit). Upgrade ke 1 Tahun atau Lifetime untuk habit tanpa batas.`
+          `Batas Trial tercapai (maks. ${TRIAL_MAX_HABITS} habit). Upgrade ke paket 6 Bulan atau 1 Tahun untuk habit tanpa batas.`
         );
         return false;
       }
@@ -242,7 +187,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       if (!requireWritable('menambah target hidup')) return false;
       if (derived.plan === 'trial' && currentCount >= TRIAL_MAX_GOALS) {
         openLicenseModal(
-          `Batas Trial tercapai (maks. ${TRIAL_MAX_GOALS} target hidup). Upgrade ke 1 Tahun atau Lifetime untuk target tanpa batas.`
+          `Batas Trial tercapai (maks. ${TRIAL_MAX_GOALS} target hidup). Upgrade ke paket 6 Bulan atau 1 Tahun untuk target tanpa batas.`
         );
         return false;
       }
@@ -265,51 +210,24 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const isLifetimePrefix = code.startsWith(`${APP_CODE_PREFIX}-LT-`);
+      const isSixMonthsPrefix = code.startsWith(`${APP_CODE_PREFIX}-6M-`);
       const isYearlyPrefix = code.startsWith(`${APP_CODE_PREFIX}-YR-`);
 
-      if (!isLifetimePrefix && !isYearlyPrefix) {
+      if (!isSixMonthsPrefix && !isYearlyPrefix) {
         return {
           ok: false,
-          error: `Format kode tidak dikenali. Gunakan format ${APP_CODE_PREFIX}-YR-XXXXXXXX atau ${APP_CODE_PREFIX}-LT-XXXXXXXX.`,
+          error: `Format kode tidak dikenali. Gunakan format ${APP_CODE_PREFIX}-6M-XXXXXXXX atau ${APP_CODE_PREFIX}-YR-XXXXXXXX.`,
         };
       }
 
-      if (isLifetimePrefix) {
-        const { data, error } = await supabase.rpc('redeem_lifetime_license', {
-          p_code: code,
-          p_device_id: deviceId,
-        });
-
-        if (error) {
-          return { ok: false, error: error.message };
-        }
-
-        const res = data as { ok?: boolean; error?: string; code?: string } | null;
-        if (!res?.ok) {
-          return { ok: false, error: res?.error || 'Gagal mengaktifkan kode Lifetime.' };
-        }
-
-        const saved: LocalLifetimeLicense = {
-          code: res.code || code,
-          deviceId,
-          activatedAt: new Date().toISOString(),
-        };
-        saveLocalLifetimeLicense(saved);
-        setLocalLifetime(saved);
-        await refreshLicense();
-        return { ok: true, plan: 'lifetime' };
-      }
-
-      // Yearly Cloud
       if (!user) {
         return {
           ok: false,
-          error: 'Kode 1 Tahun (Cloud) memerlukan login akun email terlebih dahulu.',
+          error: 'Silakan login atau daftar akun email terlebih dahulu untuk mengaktifkan lisensi Cloud.',
         };
       }
 
-      const { data, error } = await supabase.rpc('redeem_yearly_license', {
+      const { data, error } = await supabase.rpc('redeem_cloud_license', {
         p_code: code,
       });
 
@@ -317,15 +235,15 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: error.message };
       }
 
-      const res = data as { ok?: boolean; error?: string } | null;
+      const res = data as { ok?: boolean; error?: string; plan?: '6_months' | 'yearly' } | null;
       if (!res?.ok) {
-        return { ok: false, error: res?.error || 'Gagal mengaktifkan kode 1 Tahun.' };
+        return { ok: false, error: res?.error || 'Gagal mengaktifkan kode lisensi.' };
       }
 
       await refreshLicense();
-      return { ok: true, plan: 'yearly' };
+      return { ok: true, plan: res.plan };
     },
-    [deviceId, user, refreshLicense]
+    [user, refreshLicense]
   );
 
   return (
@@ -333,7 +251,6 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...derived,
         isAdmin,
-        deviceId,
         loadingLicense,
         modalOpen,
         modalReason,
