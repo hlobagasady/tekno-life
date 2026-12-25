@@ -141,36 +141,31 @@ export function HabitTrackerView() {
                 key={habit.id}
                 className="rounded-3xl bg-white dark:bg-slate-900 p-4 border border-slate-100 dark:border-slate-800 shadow-sm"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
                       className={`w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 ${theme.soft}`}
                     >
                       {habit.emoji}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
                         {habit.name}
                       </h3>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${theme.badge}`}>
-                          🔥 {current} hari • Terbaik {best}
-                        </span>
-                        <span className="text-[10px] font-semibold text-slate-400">
-                          {weekCount}/{habit.targetDaysPerWeek} mgg ini
-                        </span>
-                      </div>
+                      <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                        Target {habit.targetDaysPerWeek} hari / minggu
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => toggleHabitDate(habit.id, today)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer ${
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 cursor-pointer ${
                         doneTodayItem
                           ? `${theme.active} shadow-md`
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-violet-100'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-violet-100'
                       }`}
                     >
                       {doneTodayItem ? 'Selesai ✓' : 'Check-in'}
@@ -178,12 +173,24 @@ export function HabitTrackerView() {
                     <button
                       type="button"
                       onClick={() => deleteHabit(habit.id)}
-                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                       aria-label="Hapus habit"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+
+                {/* Clean Full-Width Stats Row */}
+                <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${theme.badge}`}>
+                      🔥 {current} hari • Terbaik {best}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {weekCount}/{habit.targetDaysPerWeek} mgg ini
+                  </span>
                 </div>
 
                 {/* 7-Day Interactive Strip */}
