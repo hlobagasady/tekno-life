@@ -22,13 +22,20 @@ import type {
 } from '../types';
 
 const LOCAL_DATA_KEY = 'teknolife_data_v1';
+const EMPTY_STATE: TeknoLifeState = { todos: [], habits: [], goals: [], reviews: [] };
 
-function readLocalData(): TeknoLifeState {
+function getStorageKey(userId?: string | null) {
+  return userId ? `${LOCAL_DATA_KEY}_${userId}` : LOCAL_DATA_KEY;
+}
+
+function readLocalData(userId?: string | null): TeknoLifeState {
+  const key = getStorageKey(userId);
   try {
-    const raw = localStorage.getItem(LOCAL_DATA_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) {
+      if (userId) return EMPTY_STATE;
       const seed = createSeedData();
-      localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(seed));
+      localStorage.setItem(key, JSON.stringify(seed));
       return seed;
     }
     const parsed = JSON.parse(raw) as Partial<TeknoLifeState>;
@@ -39,13 +46,13 @@ function readLocalData(): TeknoLifeState {
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
     };
   } catch {
-    return createSeedData();
+    return userId ? EMPTY_STATE : createSeedData();
   }
 }
 
-function saveLocalData(state: TeknoLifeState) {
+function saveLocalData(state: TeknoLifeState, userId?: string | null) {
   try {
-    localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(state));
+    localStorage.setItem(getStorageKey(userId), JSON.stringify(state));
   } catch {
     // ignore storage quota issues
   }
@@ -85,17 +92,17 @@ export function LifeDataProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { canExport, canAddTodo, canAddHabit, canAddGoal, requireWritable, openLicenseModal } =
     useLicense();
-  const [state, setState] = useState<TeknoLifeState>(() => readLocalData());
+  const [state, setState] = useState<TeknoLifeState>(() => readLocalData(user?.id));
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  // Persist locally whenever state changes
+  // Persist locally per user/local mode whenever state changes
   useEffect(() => {
-    saveLocalData(state);
-  }, [state]);
+    saveLocalData(state, user?.id);
+  }, [state, user?.id]);
 
   const runCloudOp = useCallback(
     async (op: () => Promise<void>) => {
@@ -114,42 +121,14 @@ export function LifeDataProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
-  // Initial cloud hydration when user logs in
+  // Initial cloud hydration when user logs in (akun baru otomatis kosong)
   const syncWithCloud = useCallback(async () => {
     if (!user) return;
     setSyncStatus('syncing');
     setSyncError(null);
     try {
       const cloud = await fetchAllCloudData(user.id);
-      const isCloudEmpty =
-        cloud.todos.length === 0 &&
-        cloud.habits.length === 0 &&
-        cloud.goals.length === 0 &&
-        cloud.reviews.length === 0;
-
-      if (isCloudEmpty) {
-        const currentLocal = stateRef.current;
-        const hasLocal =
-          currentLocal.todos.length > 0 ||
-          currentLocal.habits.length > 0 ||
-          currentLocal.goals.length > 0 ||
-          currentLocal.reviews.length > 0;
-
-        if (hasLocal) {
-          // Re-key semua ID dengan UUID baru agar tidak bentrok dengan akun lain di browser yang sama
-          const rekeyed: TeknoLifeState = {
-            todos: currentLocal.todos.map((t) => ({ ...t, id: crypto.randomUUID() })),
-            habits: currentLocal.habits.map((h) => ({ ...h, id: crypto.randomUUID() })),
-            goals: currentLocal.goals.map((g) => ({ ...g, id: crypto.randomUUID() })),
-            reviews: currentLocal.reviews.map((r) => ({ ...r, id: crypto.randomUUID() })),
-          };
-          setState(rekeyed);
-          await upsertAllCloudData(user.id, rekeyed);
-        }
-      } else {
-        setState(cloud);
-      }
-
+      setState(cloud);
       setSyncStatus('synced');
       setLastSyncedAt(new Date().toISOString());
     } catch (err) {
@@ -160,8 +139,10 @@ export function LifeDataProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (user) {
+      setState(readLocalData(user.id));
       syncWithCloud();
     } else {
+      setState(readLocalData(null));
       setSyncStatus('idle');
       setSyncError(null);
     }
