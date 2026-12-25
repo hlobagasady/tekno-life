@@ -33,10 +33,7 @@ function readLocalData(userId?: string | null): TeknoLifeState {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) {
-      if (userId) return EMPTY_STATE;
-      const seed = createSeedData();
-      localStorage.setItem(key, JSON.stringify(seed));
-      return seed;
+      return EMPTY_STATE;
     }
     const parsed = JSON.parse(raw) as Partial<TeknoLifeState>;
     return {
@@ -46,7 +43,7 @@ function readLocalData(userId?: string | null): TeknoLifeState {
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
     };
   } catch {
-    return userId ? EMPTY_STATE : createSeedData();
+    return EMPTY_STATE;
   }
 }
 
@@ -98,9 +95,12 @@ export function LifeDataProvider({ children }: { children: React.ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const activeKeyRef = useRef(getStorageKey(user?.id));
 
-  // Persist locally per user/local mode whenever state changes
+  // Persist locally per user/local mode only when active key matches (prevent cross-write on login/logout)
   useEffect(() => {
+    const currentKey = getStorageKey(user?.id);
+    if (activeKeyRef.current !== currentKey) return;
     saveLocalData(state, user?.id);
   }, [state, user?.id]);
 
@@ -138,11 +138,11 @@ export function LifeDataProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   useEffect(() => {
+    activeKeyRef.current = getStorageKey(user?.id);
+    setState(readLocalData(user?.id));
     if (user) {
-      setState(readLocalData(user.id));
       syncWithCloud();
     } else {
-      setState(readLocalData(null));
       setSyncStatus('idle');
       setSyncError(null);
     }
