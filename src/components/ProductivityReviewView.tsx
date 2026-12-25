@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   CheckCircle2,
   Flame,
+  Info,
   Sparkles,
   Trash2,
   Zap,
@@ -33,6 +34,7 @@ const CATEGORY_META: Record<TodoCategory, { label: string; color: string }> = {
 export function ProductivityReviewView() {
   const { todos, habits, goals, reviews, addReview, deleteReview } = useLifeData();
   const [section, setSection] = useState<'productivity' | 'review'>('productivity');
+  const [showInfo, setShowInfo] = useState(false);
 
   // Review form state
   const [periodType, setPeriodType] = useState<ReviewPeriodType>('weekly');
@@ -138,14 +140,26 @@ export function ProductivityReviewView() {
   return (
     <div className="space-y-4 pb-4 animate-pop-in">
       {/* Header */}
-      <div>
+      <div className="flex items-center gap-1.5">
         <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
           Produktivitas & Evaluasi
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Pantau performa dan refleksikan progres mingguan serta bulananmu
-        </p>
+        <button
+          type="button"
+          onClick={() => setShowInfo((v) => !v)}
+          className="w-6 h-6 rounded-full text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+          aria-label="Info Produktivitas & Evaluasi"
+          title="Info"
+        >
+          <Info className="w-4 h-4" />
+        </button>
       </div>
+
+      {showInfo && (
+        <div className="rounded-2xl bg-violet-50/80 dark:bg-violet-950/40 border border-violet-200/70 dark:border-violet-800/60 px-3.5 py-2.5 text-xs text-violet-900 dark:text-violet-200 animate-pop-in">
+          Pantau performa dan refleksikan progres mingguan serta bulananmu.
+        </div>
+      )}
 
       {/* Main Switch */}
       <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
   CheckCircle2,
   Circle,
   Flame,
+  Info,
   Sparkles,
   Target,
   ArrowRight,
@@ -26,6 +28,7 @@ interface HomeViewProps {
 
 export function HomeView({ onNavigate, onQuickAddTodo }: HomeViewProps) {
   const { todos, habits, goals, toggleTodo, toggleHabitDate } = useLifeData();
+  const [showFocusInfo, setShowFocusInfo] = useState(false);
   const today = toDateKey();
   const greeting = getGreeting();
   const quote = getDailyQuote(today);
@@ -153,21 +156,35 @@ export function HomeView({ onNavigate, onQuickAddTodo }: HomeViewProps) {
 
       {/* Today's Focus Tasks */}
       <section className="rounded-3xl bg-white dark:bg-slate-900 p-4 border border-slate-100 dark:border-slate-800 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Fokus Hari Ini</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Centang tugasmu untuk naikkan skor energi
-            </p>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+              Fokus Hari Ini
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowFocusInfo((v) => !v)}
+              className="w-5 h-5 rounded-full text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+              aria-label="Info Fokus Hari Ini"
+              title="Info"
+            >
+              <Info className="w-3.5 h-3.5" />
+            </button>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('tasks')}
-            className="text-xs font-bold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+            className="text-xs font-bold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:underline cursor-pointer"
           >
             Lihat semua <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {showFocusInfo && (
+          <div className="mb-3 rounded-xl bg-violet-50/80 dark:bg-violet-950/40 border border-violet-200/70 dark:border-violet-800/60 px-3 py-2 text-[11px] text-violet-900 dark:text-violet-200 animate-pop-in">
+            Centang tugasmu untuk naikkan skor energi harian.
+          </div>
+        )}
 
         {todayTodos.length === 0 ? (
           <div className="rounded-2xl bg-violet-50/70 dark:bg-slate-800/60 p-4 text-center">

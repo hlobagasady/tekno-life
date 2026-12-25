@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Circle,
   Clock,
+  Info,
   Plus,
   Trash2,
   X,
@@ -43,6 +44,7 @@ export function TasksCalendarView({ externalOpenAdd, onCloseExternalAdd }: Tasks
   const [viewMonth, setViewMonth] = useState(now.getMonth());
   const [filterMode, setFilterMode] = useState<'date' | 'upcoming' | 'all'>('date');
   const [showModal, setShowModal] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
 
   // Add form state
   const [title, setTitle] = useState('');
@@ -146,12 +148,20 @@ export function TasksCalendarView({ externalOpenAdd, onCloseExternalAdd }: Tasks
   return (
     <div className="space-y-4 pb-4 animate-pop-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">To-Do & Kalender</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Rencanakan jadwal harianmu dengan rapi & terukur
-          </p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white truncate">
+            To-Do & Kalender
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowInfo((v) => !v)}
+            className="w-6 h-6 rounded-full text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+            aria-label="Info To-Do & Kalender"
+            title="Info"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         </div>
         <button
           type="button"
@@ -159,11 +169,17 @@ export function TasksCalendarView({ externalOpenAdd, onCloseExternalAdd }: Tasks
             setDueDate(selectedDate);
             setShowModal(true);
           }}
-          className="px-3.5 py-2 rounded-2xl sky-action-gradient text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+          className="px-3.5 py-2 rounded-2xl sky-action-gradient text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Tugas
         </button>
       </div>
+
+      {showInfo && (
+        <div className="rounded-2xl bg-violet-50/80 dark:bg-violet-950/40 border border-violet-200/70 dark:border-violet-800/60 px-3.5 py-2.5 text-xs text-violet-900 dark:text-violet-200 animate-pop-in">
+          Rencanakan jadwal harianmu dengan rapi & terukur.
+        </div>
+      )}
 
       {/* Interactive Monthly Calendar Card */}
       <section className="rounded-3xl bg-white dark:bg-slate-900 p-4 border border-violet-100/80 dark:border-slate-800 shadow-sm">

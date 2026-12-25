@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Flame, Plus, Trash2, Trophy, X } from 'lucide-react';
+import { Check, Flame, Info, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { useLifeData } from '../context/LifeDataContext';
 import { calculateHabitStreak, getLastNDays, getShortDayLabel, toDateKey } from '../lib/date';
 import type { HabitColor } from '../types';
@@ -41,6 +41,7 @@ export function HabitTrackerView() {
   const last7Days = getLastNDays(7, today);
 
   const [showModal, setShowModal] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState('🔥');
   const [color, setColor] = useState<HabitColor>('coral');
@@ -71,21 +72,35 @@ export function HabitTrackerView() {
   return (
     <div className="space-y-4 pb-4 animate-pop-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Habit Tracker</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Bangun kebiasaan positif, jaga api streak-mu tetap menyala!
-          </p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white truncate">
+            Habit Tracker
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowInfo((v) => !v)}
+            className="w-6 h-6 rounded-full text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+            aria-label="Info Habit Tracker"
+            title="Info"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         </div>
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="px-3.5 py-2 rounded-2xl sky-action-gradient text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+          className="px-3.5 py-2 rounded-2xl sky-action-gradient text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Habit
         </button>
       </div>
+
+      {showInfo && (
+        <div className="rounded-2xl bg-violet-50/80 dark:bg-violet-950/40 border border-violet-200/70 dark:border-violet-800/60 px-3.5 py-2.5 text-xs text-violet-900 dark:text-violet-200 animate-pop-in">
+          Bangun kebiasaan positif, jaga api streak-mu tetap menyala!
+        </div>
+      )}
 
       {/* Streak Banner */}
       <section className="grid grid-cols-2 gap-2.5">

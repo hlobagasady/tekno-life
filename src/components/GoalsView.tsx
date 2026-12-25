@@ -5,6 +5,7 @@ import {
   Circle,
   Compass,
   Flag,
+  Info,
   Plus,
   Rocket,
   Sparkles,
@@ -29,6 +30,7 @@ export function GoalsView() {
 
   const [horizon, setHorizon] = useState<GoalHorizon>('short');
   const [showModal, setShowModal] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const [milestoneInputs, setMilestoneInputs] = useState<Record<string, string>>({});
 
   // Add goal form state
@@ -83,12 +85,20 @@ export function GoalsView() {
   return (
     <div className="space-y-4 pb-4 animate-pop-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Target Hidup</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pecah impian besar jadi langkah kecil yang bisa dicapai
-          </p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white truncate">
+            Target Hidup
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowInfo((v) => !v)}
+            className="w-6 h-6 rounded-full text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+            aria-label="Info Target Hidup"
+            title="Info"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         </div>
         <button
           type="button"
@@ -97,11 +107,17 @@ export function GoalsView() {
             setTargetDate(addDays(toDateKey(), horizon === 'short' ? 60 : 300));
             setShowModal(true);
           }}
-          className="px-3.5 py-2 rounded-2xl sky-action-gradient text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+          className="px-3.5 py-2 rounded-2xl sky-action-gradient text-white text-xs font-bold shadow-md shadow-sky-500/25 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Target
         </button>
       </div>
+
+      {showInfo && (
+        <div className="rounded-2xl bg-violet-50/80 dark:bg-violet-950/40 border border-violet-200/70 dark:border-violet-800/60 px-3.5 py-2.5 text-xs text-violet-900 dark:text-violet-200 animate-pop-in">
+          Pecah impian besar jadi langkah kecil yang bisa dicapai.
+        </div>
+      )}
 
       {/* Horizon Switch */}
       <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
