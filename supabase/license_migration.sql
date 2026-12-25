@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.app_admins (
 
 -- 2. Tabel Kunci Lisensi (Yearly & Lifetime)
 CREATE TABLE IF NOT EXISTS public.license_keys (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   code TEXT NOT NULL UNIQUE,
   plan TEXT NOT NULL CHECK (plan IN ('yearly', 'lifetime')),
   max_devices INTEGER NOT NULL DEFAULT 1 CHECK (max_devices >= 1),
@@ -292,7 +292,7 @@ BEGIN
 
   FOR v_i IN 1..v_safe_count LOOP
     LOOP
-      v_code := v_prefix || upper(substring(replace(uuid_generate_v4()::text, '-', '') from 1 for 8));
+      v_code := v_prefix || upper(substring(replace(gen_random_uuid()::text, '-', '') from 1 for 8));
       EXIT WHEN NOT EXISTS (SELECT 1 FROM public.license_keys WHERE code = v_code);
     END LOOP;
 
