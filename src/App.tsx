@@ -129,7 +129,7 @@ function TeknoLifeShell() {
 
   return (
     <div className="min-h-dvh bg-[#F6F2FF] dark:bg-[#0D0B1A] text-slate-900 dark:text-slate-100 flex justify-center">
-      <div className="w-full max-w-md min-h-dvh flex flex-col relative bg-[#F6F2FF] dark:bg-[#0D0B1A] sm:border-x sm:border-violet-100/80 sm:dark:border-slate-800/80 sm:shadow-2xl sm:shadow-violet-950/10">
+      <div className="w-full max-w-5xl min-h-dvh flex flex-col relative bg-[#F6F2FF] dark:bg-[#0D0B1A]">
         {/* Top App Bar */}
         <header className="sticky top-0 z-30 bg-[#F6F2FF]/90 dark:bg-[#0D0B1A]/90 backdrop-blur-md px-4 py-3 border-b border-violet-100/80 dark:border-slate-800/80 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -392,7 +392,7 @@ function TeknoLifeShell() {
         )}
 
         {/* Main Scrollable Content */}
-        <main className="flex-1 px-4 pt-4 pb-24 overflow-y-auto">
+        <main className="flex-1 px-4 sm:px-6 pt-4 pb-28 overflow-y-auto">
           {activeTab === 'home' && (
             <HomeView onNavigate={setActiveTab} onQuickAddTodo={handleQuickAddTodo} />
           )}
@@ -412,7 +412,7 @@ function TeknoLifeShell() {
           <button
             type="button"
             onClick={handleQuickAddTodo}
-            className="fixed bottom-20 right-4 sm:right-[calc(50%-204px)] z-30 w-13 h-13 rounded-full sky-action-gradient text-white shadow-xl shadow-sky-500/35 flex items-center justify-center hover:brightness-105 active:scale-95 transition cursor-pointer"
+            className="fixed bottom-20 right-4 sm:right-6 z-30 w-13 h-13 rounded-full sky-action-gradient text-white shadow-xl shadow-sky-500/35 flex items-center justify-center hover:brightness-105 active:scale-95 transition cursor-pointer"
             aria-label="Tambah tugas cepat"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
@@ -420,8 +420,8 @@ function TeknoLifeShell() {
         )}
 
         {/* Mobile-First Bottom Navigation */}
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-violet-100/80 dark:border-slate-800 px-2 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
-          <div className="grid grid-cols-5 gap-1">
+        <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-violet-100/80 dark:border-slate-800 px-2 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+          <div className="max-w-5xl mx-auto grid grid-cols-5 gap-1">
             {[
               { id: 'home', label: 'Beranda', icon: Home },
               { id: 'tasks', label: 'Tugas', icon: CalendarCheck2 },
